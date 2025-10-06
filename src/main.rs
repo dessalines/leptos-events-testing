@@ -1,46 +1,51 @@
-use leptos::{
-    attr::Value,
-    ev::{self, SubmitEvent},
-    html::*,
-    prelude::*,
-};
+use leptos::{ev::SubmitEvent, prelude::*};
 
 #[derive(Clone, Debug)]
-struct CommentForm {
+struct CommentFormData {
     comment: String,
     likes: i32,
 }
 
 fn main() {
-    leptos::mount::mount_to_body(|| app())
+    leptos::mount::mount_to_body(App)
 }
 
-fn app() -> impl IntoView {
+#[component]
+fn App() -> impl IntoView {
     let comment_form_data = RwSignal::new(None);
 
-    div().child((
-        h1().child("A sample form"),
-        // The event pushed up is being used to set a signal directly,
-        // although instead it would more likely do an API call, the results setting the signal.
-        comment_form(move |e| comment_form_data.set(Some(e))),
-        // When calling components, always move before, then get. static data only.
-        move || submitted_comment_form(comment_form_data.get()),
-    ))
+    view! {
+        <div>
+            <h1>a sample form</h1>
+            <CommentForm on_submit=move |e| comment_form_data.set(Some(e)) />
+            <SubmittedCommentForm comment_form=comment_form_data />
+        </div>
+    }
 }
 
-/// An example of a show if component. Don't pass signals for components, use move in the level above.
-/// This makes testing and debugging much easier.
-fn submitted_comment_form(comment_form: Option<CommentForm>) -> impl IntoView {
-    comment_form.map(|cf| {
-        div().child((
-            hr(),
-            format!("Submitted Comment: {}, Likes: {}", cf.comment, cf.likes),
-        ))
-    })
+#[component]
+fn SubmittedCommentForm(
+    #[prop(into)] comment_form: Signal<Option<CommentFormData>>,
+) -> impl IntoView {
+    move || {
+        comment_form.get().map(|cf| {
+            view! { {format!("Submitted Comment: {}, Likes: {}", cf.comment, cf.likes)} }
+        })
+    }
+}
+
+#[component]
+fn Test() -> impl IntoView {
+    let sample_data = Some(CommentFormData {
+        comment: "nope".to_string(),
+        likes: 33,
+    });
+    view! { <SubmittedCommentForm comment_form=sample_data /> }
 }
 
 /// A sample comment form, which pushes up an on_submit event with the form data.
-fn comment_form(on_submit: impl Fn(CommentForm) + 'static) -> impl IntoView {
+#[component]
+fn CommentForm(on_submit: impl Fn(CommentFormData) + 'static) -> impl IntoView {
     let comment = RwSignal::new("".to_string());
 
     // The browser seems to demand strings, no numbers.
@@ -48,30 +53,21 @@ fn comment_form(on_submit: impl Fn(CommentForm) + 'static) -> impl IntoView {
 
     let form_submit = move |ev: SubmitEvent| {
         ev.prevent_default();
-        on_submit(CommentForm {
+        on_submit(CommentFormData {
             comment: comment.get(),
             likes: likes.get().parse().expect("is number"),
         })
     };
+    view! {
+        <div>
+            <form class="flex flex-col gap-4" on:submit=form_submit>
+                <input class="input" placeholder="a comment" bind:value=comment />
+                <input class="input" type="number" placeholder="number of likes" bind:value=likes />
+                <button class="btn btn-primary" type="submit">
+                    Submit
+                </button>
 
-    div().child(
-        form()
-            .class("flex flex-col gap-4")
-            .on(ev::submit, form_submit)
-            .child((
-                input()
-                    .bind(Value, comment)
-                    .class("input")
-                    .placeholder("a comment"),
-                input()
-                    .bind(Value, likes)
-                    .attr("type", "number")
-                    .class("input")
-                    .placeholder("number of likes"),
-                button()
-                    .attr("type", "submit")
-                    .class("btn btn-primary")
-                    .child("Submit"),
-            )),
-    )
+            </form>
+        </div>
+    }
 }
