@@ -55,13 +55,23 @@ fn comment_form(on_submit: impl Fn(CommentForm) + 'static) -> impl IntoView {
     };
 
     div().child(
-        form().on(ev::submit, form_submit).child((
-            input().bind(Value, comment).placeholder("a comment"),
-            input()
-                .attr("type", "number")
-                .bind(Value, likes)
-                .placeholder("number of likes"),
-            button().attr("type", "submit").child("Submit"),
-        )),
+        form()
+            .class("flex flex-col gap-4")
+            .on(ev::submit, form_submit)
+            .child((
+                input()
+                    .bind(Value, comment)
+                    .class("input")
+                    .placeholder("a comment"),
+                input()
+                    .bind(Value, likes)
+                    .attr("type", "number")
+                    .class("input")
+                    .placeholder("number of likes"),
+                button()
+                    .attr("type", "submit")
+                    .class("btn btn-primary")
+                    .child("Submit"),
+            )),
     )
 }
