@@ -27,11 +27,9 @@ fn App() -> impl IntoView {
     CommentForm(CommentFormProps {
       on_submit: move |e| comment_form.set(Some(e)),
     }),
-    SubmittedCommentForm(
-      SubmittedCommentFormProps::builder()
-        .comment_form(comment_form)
-        .build(),
-    ),
+    SubmittedCommentForm(SubmittedCommentFormProps {
+      comment_form: comment_form.into(),
+    }),
     button()
       .on(ev::click, move |_| {
         show_test_form.set(!show_test_form.get())
@@ -51,7 +49,7 @@ fn App() -> impl IntoView {
 /// Its immutable, can take in either read signals, or static props with into
 /// This makes testing and debugging much easier.
 #[component]
-fn SubmittedCommentForm(#[prop(into)] comment_form: Signal<Option<CommentForm>>) -> impl IntoView {
+fn SubmittedCommentForm(comment_form: Signal<Option<CommentForm>>) -> impl IntoView {
   move || {
     comment_form.get().map(|cf| {
       div().child((
@@ -68,11 +66,9 @@ fn TestSubmittedCommentForm() -> impl IntoView {
     comment: "no u!".to_string(),
     likes: 89,
   };
-  div().child(SubmittedCommentForm(
-    SubmittedCommentFormProps::builder()
-      .comment_form(Some(data))
-      .build(),
-  ))
+  div().child(SubmittedCommentForm(SubmittedCommentFormProps {
+    comment_form: Some(data).into(),
+  }))
 }
 
 /// A sample comment form, which pushes up an on_submit event with the form data.
